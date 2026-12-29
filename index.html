@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eef6ef">
+<title>健康刷屏 · 宠物陪伴计时</title>
+<link rel="icon" href="images/paw.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <img src="images/paw.svg" width="38" height="38" alt="">
+  <h1>健康刷屏</h1><small>网页演示</small>
+  <button id="help"><i data-icon="help"></i>演示说明</button>
+</header>
+<main>
+  <section class="room" aria-label="伙伴小屋">
+    <div class="scene"><img id="picture" src="images/day.webp" alt="阳光下的边境牧羊犬"></div>
+    <button id="light" class="float" aria-label="切换到夜晚"><i data-icon="moon"></i></button>
+    <button id="choose" class="float"><span id="breed">边境牧羊犬</span><i data-icon="swap"></i></button>
+    <div id="capsule" hidden><i data-icon="clock"></i>本次 <b id="clock"></b></div>
+  </section>
+  <div class="panel">
+    <nav aria-label="主要功能">
+      <button data-target="today" aria-current="page"><i data-icon="home"></i>今日守护</button>
+      <button data-target="history"><i data-icon="chart"></i>统计</button>
+      <button data-target="settings"><i data-icon="gear"></i>设置</button>
+    </nav>
+    <section id="today">
+      <div class="readout">
+        <h2>今日刷屏时长</h2>
+        <div class="digits"><b id="mins">28</b>分<b id="secs">00</b>秒</div>
+        <button id="edit">每日健康时长 <span id="limit">30 分钟</span><i data-icon="edit"></i></button>
+      </div>
+      <div class="ration">
+        <div class="row"><i data-icon="bowl"></i>今日余粮<button aria-label="了解余粮规则" id="rule"><i data-icon="help"></i></button><b id="percent">100%</b></div>
+        <div id="meter" role="meter" aria-label="今日余粮" aria-valuemin="0" aria-valuemax="100"></div>
+        <p id="hint"></p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="start"><i data-icon="play"></i>模拟刷屏</button>
+        <button id="reset" title="重置演示" aria-label="重置演示"><i data-icon="reset"></i></button>
+      </div>
+      <p class="note" id="speed"></p>
+    </section>
+    <section id="history" hidden>
+      <h2>近七天刷屏时长</h2>
+      <p class="note">单位为分钟，含演示数据</p>
+      <div id="chart"></div>
+      <div class="row summary">日均刷屏<b id="average"></b></div>
+      <div class="row summary">未超过每日健康时长<b id="within"></b></div>
+    </section>
+    <section id="settings" hidden>
+      <h2>提醒设置</h2>
+      <form id="preferences">
+        <label class="row">每日健康时长<input type="number" required min="1" max="1440" id="daily" inputmode="numeric">分钟</label>
+        <p>超过后余粮逐渐减少，达到两倍时耗尽。</p>
+        <label class="row">单次提醒时长<input type="number" required min="1" max="180" id="threshold" inputmode="numeric">分钟</label>
+        <p>达到设定时长时，伙伴会提醒你休息。</p>
+        <button class="primary" type="submit">保存设置</button>
+      </form>
+    </section>
+  </div>
+</main>
+<footer>仅模拟计时，不读取手机使用记录</footer>
+<dialog aria-labelledby="title">
+  <button id="close" aria-label="关闭"><i data-icon="close"></i></button>
+  <h2 id="title"></h2><div id="content"></div>
+  <div id="options"></div>
+</dialog>
+</body>
+</html>
