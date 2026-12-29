@@ -6,22 +6,29 @@
   <meta name="theme-color" content="#ffffff">
   <title>健康刷屏</title>
   <link rel="icon" href="images/paw.svg">
-  <link rel="stylesheet" href="style.css?v=102a">
-  <script defer src="app.js?v=102a"></script>
+  <link rel="stylesheet" href="style.css?v=102b">
+  <script defer src="app.js?v=102b"></script>
 </head>
 <body>
 <main id="app">
   <section id="home" aria-label="首页">
-    <canvas id="room" role="img"></canvas>
+    <canvas id="room" role="button" tabindex="0"></canvas>
   </section>
   <section id="history" hidden>
-    <h1>我的伙伴</h1>
-    <div id="deck">
-      <button><canvas></canvas></button>
-      <button><canvas></canvas></button>
-      <button><canvas></canvas></button>
+    <h1>我的伙伴<small>左右滑动切换</small></h1>
+    <div id="deck" role="group" aria-label="左右滑动选择伙伴">
+      <canvas aria-hidden="true"></canvas>
+      <canvas aria-hidden="true"></canvas>
+      <canvas aria-hidden="true"></canvas>
+      <canvas aria-hidden="true"></canvas>
+      <canvas aria-hidden="true"></canvas>
+      <button></button><button></button><button></button>
     </div>
-    <div id="choice"><i data-icon="check"></i><b id="breed"></b></div>
+    <div id="choice">
+      <button id="prevPet" aria-label="上一个伙伴"><i data-icon="next"></i></button>
+      <span aria-live="polite"><i data-icon="check"></i><b id="breed"></b></span>
+      <button id="nextPet" aria-label="下一个伙伴"><i data-icon="next"></i></button>
+    </div>
     <div id="dots"><i></i><i></i><i></i></div>
     <div id="week">
       <h2>刷屏时长</h2>

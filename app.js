@@ -203,12 +203,13 @@ function draw(){
   c.fillText(remaining+'%',131,5.2);c.restore();
   repaint=setTimeout(draw,Math.max(16,delay));
 }
+$('room').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('room').click()}};
 $('room').onclick=()=>{
   if(state.streak>=3)modal('让它回家？','连续多天食物不足，宠物已经离世。网页版可以模拟复活，不会扣款。',[
     ['取消'],['测试复活',()=>{state.streak=0;state.days[date()]=0;save();draw()}]
   ]);
   else if(food()<20||state.streak>0)modal('今天的余粮','今日已刷 '+duration(state.days[date()]||0)+'，余粮 '+food()+'%。\n一天结束时余粮不足 20% 会记为营养不足，连续 3 天后宠物会离世。',[['知道了']]);
-  else draw();
+  else show('history');
 };
 new ResizeObserver(draw).observe($('room'));
 function crop(canvas,box){
@@ -216,21 +217,110 @@ function crop(canvas,box){
   canvas.width=box[2];canvas.height=box[3];
   canvas.getContext('2d').drawImage(art.pets,...box,0,0,box[2],box[3]);
 }
-function partners(step=0){
+const deck=$('deck');
+const figures=all('#deck canvas');
+const deckButtons=all('#deck button');
+const boxes=[[120,130,352,430],[550,15,510,550],[1090,140,330,420]];
+let slideFrame,dragPet=null,offset=0;
+
+function paintDeck(shift){
+  offset=shift;
+  const pitch=deck.clientWidth*.446;
+  figures.forEach((el,i)=>{
+    const position=i-2+shift;
+    const focus=Math.max(0,1-Math.abs(position));
+    el.style.transform='translateX('+(position*pitch)+'px) scale('+(120+82*focus)/202+')';
+    el.style.opacity=.54+.46*focus;
+  });
+}
+function settle(from){
+  cancelAnimationFrame(slideFrame);
+  if(!motion.matches||Math.abs(from)<.001){paintDeck(0);return}
+  const start=performance.now();
+  paintDeck(from);
+  function frame(now){
+    const t=Math.min(1,Math.max(0,(now-start)/240));
+    paintDeck(from*(1-t)**3);
+    if(t<1)slideFrame=requestAnimationFrame(frame);
+  }
+  slideFrame=requestAnimationFrame(frame);
+}
+function partners(step=0,from=0){
   state.pet=(state.pet+step+3)%3;
   if(step)save();
-  const boxes=[[120,130,352,430],[550,15,510,550],[1090,140,330,420]];
-  all('#deck button').forEach((b,i)=>{
-    const n=(state.pet+2+i)%3;
-    b.setAttribute('aria-label',breeds[n]);
-    b.setAttribute('aria-pressed',String(i===1));
-    crop(b.firstElementChild,boxes[n]);
-    if(i===1&&step&&motion.matches)b.firstElementChild.animate([{transform:'translateX('+step*34+'rem)'},{transform:'none'}],200);
-    b.onclick=()=>partners(i-1);
+  figures.forEach((canvas,i)=>{
+    const n=(state.pet+i+1)%3;
+    crop(canvas,boxes[n]);
+    if(i>0&&i<4){
+      deckButtons[i-1].setAttribute('aria-label',breeds[n]);
+      deckButtons[i-1].setAttribute('aria-pressed',String(i===2));
+    }
   });
   all('#dots i').forEach((el,i)=>el.classList.toggle('selected',i===state.pet));
   $('breed').textContent=breeds[state.pet];
+  settle(from+step);
 }
+$('prevPet').onclick=()=>partners(-1);
+$('nextPet').onclick=()=>partners(1);
+deckButtons.forEach((b,i)=>b.onclick=()=>partners(i-1));
+document.onkeydown=e=>{
+  if(current!=='history'||dialog.open||dragPet)return;
+  if(e.target.closest('#week,#chart')||e.altKey||e.metaKey||e.ctrlKey)return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();
+    partners(e.key==='ArrowLeft'?-1:1);
+  }
+};
+let suppressTap=false;
+deck.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  cancelAnimationFrame(slideFrame);
+  suppressTap=false;
+  dragPet={id:e.pointerId,x:e.clientX,y:e.clientY,from:offset,time:performance.now()};
+  e.target.setPointerCapture(e.pointerId);
+};
+deck.onpointermove=e=>{
+  if(dragPet?.id!==e.pointerId)return;
+  const dx=e.clientX-dragPet.x;
+  if(!suppressTap&&(Math.abs(dx)<5||Math.abs(dx)<Math.abs(e.clientY-dragPet.y)))return;
+  suppressTap=true;
+  deck.classList.add('moving');
+  paintDeck(Math.max(-1,Math.min(1,dragPet.from+dx/(deck.clientWidth*.446))));
+};
+function finishDrag(e){
+  if(dragPet?.id!==e.pointerId)return;
+  const distance=e.clientX-dragPet.x;
+  const fast=Math.abs(distance)>14&&performance.now()-dragPet.time<200;
+  const commit=e.type==='pointerup'&&suppressTap&&(Math.abs(offset)>.2||fast);
+  dragPet=null;
+  deck.classList.remove('moving');
+  if(commit)partners(distance<0?1:-1,offset);
+  else settle(offset);
+}
+deck.onpointerup=deck.onpointercancel=deck.onlostpointercapture=finishDrag;
+deck.addEventListener('click',e=>{
+  if(suppressTap&&e.detail){e.stopPropagation();suppressTap=false}
+},true);
+new ResizeObserver(()=>paintDeck(offset)).observe(deck);
+let wheelSum=0,lastWheel=0,wheelLocked=false;
+deck.addEventListener('wheel',e=>{
+  if(e.ctrlKey||dragPet)return;
+  const horizontal=Math.abs(e.deltaX)>Math.abs(e.deltaY);
+  if(!horizontal&&$('history').scrollHeight>$('history').clientHeight&&!e.shiftKey)return;
+  const delta=(horizontal?e.deltaX:e.deltaY)*(e.deltaMode?32:1);
+  if(!delta)return;
+  e.preventDefault();
+  const now=performance.now();
+  if(now-lastWheel>145||Math.sign(delta)!==Math.sign(wheelSum)||(!horizontal&&Math.abs(delta)>=80&&now-lastWheel>65)){
+    wheelSum=0;wheelLocked=false;
+  }
+  lastWheel=now;
+  wheelSum+=delta;
+  if(!wheelLocked&&Math.abs(wheelSum)>=26){
+    wheelLocked=true;
+    partners(Math.sign(wheelSum));
+  }
+},{passive:false});
 function swipe(el,fn){
   let x,swiped=false;
   el.onpointerdown=e=>{x=e.clientX;swiped=false;e.target.setPointerCapture(e.pointerId)};
@@ -242,7 +332,7 @@ function swipe(el,fn){
   };
   el.addEventListener('click',e=>{if(swiped&&e.detail){e.stopPropagation();swiped=false}},true);
 }
-swipe($('deck'),partners);
+
 function chart(change=0){
   weeks=Math.max(0,weeks+change);
   const days=Array.from({length:7},(_,i)=>date(i-6-weeks*7));
